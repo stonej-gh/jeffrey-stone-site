@@ -66,9 +66,9 @@ header.nav {
 .nav-links a:hover { color: var(--ink); text-decoration: none; }
 .nav-links a[aria-current="page"] { color: var(--ink); }
 /* Mobile: no room for tabs beside the brand, so wrap them onto a second row
-   (keeps every tab reachable - the site has no hamburger menu). Nine tabs
-   need about 900px beside the brand, so a tablet held upright wraps too. */
-@media (max-width: 940px) {
+   (keeps every tab reachable - the site has no hamburger menu). Ten tabs
+   need about 1000px beside the brand, so a tablet held upright wraps too. */
+@media (max-width: 1040px) {
   .nav-inner { flex-wrap: wrap; height: auto; padding-top: 11px; padding-bottom: 12px; row-gap: 9px; }
   .brand { order: 1; }
   .nav-links {
@@ -514,3 +514,27 @@ span.term.soon, span.net.soon { cursor: default; }
 svg g.soon { opacity: .55; }
 /* the three-depths legend when it sits in the head's box (/research/) */
 .lesson-brief .tier-legend { margin-top: 16px; max-width: none; }
+
+/* ---------- consulting: the home banner and the /consulting/ page ---------- */
+.hire-bar { display: block; background: linear-gradient(90deg, #0f2a2c, var(--panel) 70%);
+  border-bottom: 1px solid var(--line); color: var(--ink); }
+.hire-bar:hover { text-decoration: none; background: linear-gradient(90deg, #13393b, var(--panel-2) 70%); }
+.hire-bar .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding-top: 13px; padding-bottom: 13px; }
+.hire-bar .badge { color: var(--cyan); border-color: var(--cyan-dim); }
+.hire-bar .what { flex: 1 1 20em; font-size: 0.98rem; color: #cfd7e4; }
+.hire-bar .go { font-family: var(--font-mono); font-size: 13px; letter-spacing: .04em; color: var(--cyan); margin-left: auto; white-space: nowrap; }
+.hire-bar:hover .go { color: #58ece2; }
+@media (max-width: 680px) { .hire-bar .go { margin-left: 0; } }
+
+.xp { margin-top: 40px; max-width: 46em; display: flex; flex-direction: column; gap: 36px; }
+.xp-role { border-left: 2px solid var(--line); padding-left: 22px; }
+.xp-role:first-child { border-left-color: var(--cyan); }
+.xp-meta { font-family: var(--font-mono); font-size: 13px; color: var(--muted); margin-top: 4px; }
+.xp-role > p:not(.xp-meta) { color: #c3ccdb; margin-top: 10px; }
+.xp-role ul { margin: 10px 0 0; padding-left: 18px; color: #c3ccdb; }
+.xp-role li { margin: 7px 0; }
+.skills { display: flex; flex-direction: column; gap: 10px; max-width: 52em; font-size: 0.97rem; color: #c3ccdb; }
+.skills p { display: grid; grid-template-columns: 12em 1fr; gap: 0 14px; }
+@media (max-width: 680px) { .skills p { grid-template-columns: 1fr; } }
+.skills b { padding-top: 3px; font-family: var(--font-mono); font-size: 12px; font-weight: 500;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); }
