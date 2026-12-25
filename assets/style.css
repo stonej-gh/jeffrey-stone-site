@@ -526,7 +526,7 @@ svg g.soon { opacity: .55; }
 .hire-bar:hover .go { color: #58ece2; }
 @media (max-width: 680px) { .hire-bar .go { margin-left: 0; } }
 
-.xp { margin-top: 40px; max-width: 46em; display: flex; flex-direction: column; gap: 36px; }
+.xp { margin-top: 40px; max-width: 54em; display: flex; flex-direction: column; gap: 36px; }
 .xp-role { border-left: 2px solid var(--line); padding-left: 22px; }
 .xp-role:first-child { border-left-color: var(--cyan); }
 .xp-meta { font-family: var(--font-mono); font-size: 13px; color: var(--muted); margin-top: 4px; }
