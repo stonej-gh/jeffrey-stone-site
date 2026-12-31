@@ -32,14 +32,11 @@
     <nav class="nav-links">
       <a href="../../">Home</a>
       <a href="../../consulting/">Consulting</a>
+      <a href="../../learn/">Learn</a>
+      <a href="../../research/" aria-current="page">Research</a>
       <a href="../../spacewar/">Spacewar</a>
       <a href="../../rabbitbrush/">Rabbitbrush</a>
       <a href="../../orbits/">Orbits</a>
-      <a href="../../learn/">Learn</a>
-      <a href="../" aria-current="page">Research</a>
-      <a href="../../support/">Support</a>
-      <a href="../../privacy/">Privacy</a>
-      <a href="../../share/">Share</a>
     </nav>
   </div>
 </header>
@@ -50,7 +47,7 @@
     <p class="eyebrow">Notebook 01</p>
     <h1>Half a worm, <span style="color:var(--cyan)">flying a spaceship</span></h1>
     <div class="lesson-brief">
-      <p class="lede">The pilot you duel in <a href="../../spacewar/">Spacewar: Orbital Duel</a> learned to fly by playing, and this page is where that started: a neural network smaller than half a worm's brain that began with <b>zero knowledge</b> (not even physics) and taught itself to fly, fight, cheat, get caught, and finally bend its shots around the black hole. The pilot that ships in the game grew out of this experiment: the same approach, a 5,126-weight net with a few scripted guard rails.</p>
+      <p class="lede">The pilot you duel in <a href="../../spacewar/">Spacewar: Orbital Duel</a> learned to fly by playing, and this page is where that started: a neural network smaller than half a worm's brain that began with <b>zero knowledge</b> (not even physics) and taught itself to fly, fight, cheat, get caught, and finally bend its shots around the black hole. The pilot that ships in the game grew out of this experiment: the same approach, a 6,476-weight net with a few scripted guard rails.</p>
       <p class="tier-legend">Every chapter reads plainly on its own. Under each one, <span class="t-learn">▸ FOR THE LEARNERS</span> rebuilds the machinery from first principles (written for any scientifically curious reader, no machine-learning background assumed, the occasional equation at most) and <span class="t-ds">▸ FOR THE DATA SCIENTISTS</span> is the actual lab notebook, in the field's own language, each ending with a few references that go deeper still. Whenever you get curious, the ladder is open: read a chapter's learner note, then its deep dive. Every sentence should land.</p>
     </div>
     <div class="cta-row" style="margin-top:28px;">
@@ -227,7 +224,7 @@
       <div class="prose">
         <p>Here's the part that surprises people: training a network and running it are wildly different amounts of work, and the gap has a unit. That unit is the multiply-add, one weight times one input, accumulated: a <b>MAC</b>. Running the trained pilot is a single forward pass, about 6,100 MACs, taken fifteen times a second, and that is the entire cost, on any chip, for as long as it flies. Training runs that same forward pass and then a backward pass to work out how to adjust every weight, two to three times the arithmetic per step, repeated for every one of about 41 million practice decisions. The network was exercised tens of millions of times over in the lab so that, deployed, it needs only that single forward pass per decision. And the largest cost never ships at all: the 164 million frames of physics the pilot practiced against, which is where the laptop's forty minutes actually went.</p>
         <p>On the phone there's no AI framework at all. The brain crosses from lab to game as a small file of numbers, and 225 lines of ordinary code do the arithmetic. Everything hard happens in the lab; <b>what ships is arithmetic</b>.</p>
-        <p class="muted" style="font-size:.95rem;">(The pilot that flies against you in the game today is this experiment's descendant: the same recipe, a 5,126-weight net with a few scripted guard rails for when it may fire and how it spends fuel.)</p>
+        <p class="muted" style="font-size:.95rem;">(The pilot that flies against you in the game today is this experiment's descendant: the same recipe, a 6,476-weight net with a few scripted guard rails for when it may fire and how it spends fuel.)</p>
       </div>
       <details class="deep deep-learn">
         <summary>For the learners</summary>
@@ -349,7 +346,7 @@
     <div class="foot-bar">
       <span>&copy; 2026 Jeffrey Stone</span>
       <span class="free">Free forever · no ads · <a class="tip" href="https://buymeacoffee.com/jeffreystone"><span class="tip-chip"><img src="../../assets/bmc-logo.svg" alt=""></span>Buy me a Coffee</a></span>
-      <span>The mailbox is open: <a href="mailto:letters@jeffrey-stone.com">letters@jeffrey-stone.com</a></span>
+      <span><a href="../../support/">Support</a> · <a href="../../privacy/">Privacy</a> · <a href="../../share/">Share</a> · <a href="mailto:letters@jeffrey-stone.com">letters@jeffrey-stone.com</a></span>
     </div>
   </div>
 </footer>
