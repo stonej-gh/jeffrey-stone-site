@@ -542,6 +542,35 @@ svg g.soon { opacity: .55; }
 .skills b { padding-top: 3px; font-family: var(--font-mono); font-size: 12px; font-weight: 500;
   letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); }
 
+/* 3-D toys (lessons 08 on, three.js): a WebGL canvas with HTML labels laid over it.
+   Moved from lesson 08's page; l3d- is the shared prefix. */
+.l3d-stage { position: relative; }
+.l3d-stage canvas[data-lab3d] { aspect-ratio: 2 / 1; cursor: grab; outline: none; }
+.l3d-stage canvas[data-lab3d]:active { cursor: grabbing; }
+.l3d-stage canvas[data-lab3d]:focus-visible { box-shadow: inset 0 0 0 2px var(--cyan-dim); }
+.l3d-over { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.l3d-over span { position: absolute; left: 0; top: 0; white-space: nowrap; font-family: var(--font-mono); }
+.l3d-lab { font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.l3d-val { font-size: 13px; color: var(--ink); background: rgba(3,5,10,.72); padding: 2px 7px; border-radius: 5px; }
+.l3d-val:empty { display: none; }
+.l3d-rust { color: #d9825f; }
+.l3d-wrong { color: #d9825f; }
+.l3d-thumb { position: absolute; left: 14px; top: 14px; margin: 0; width: 92px; pointer-events: none; }
+.l3d-thumb img { width: 92px; height: 92px; border-radius: 9px; display: block; background: #0b1019; }
+.l3d-thumb figcaption { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); margin-top: 6px; letter-spacing: .04em; }
+.lab-frame canvas.l3d-map { position: absolute; left: 14px; top: 14px; width: 132px; height: 132px; border-radius: 9px; border: 1px solid var(--line); background: #03050a; pointer-events: none; }
+.l3d-hint { position: absolute; right: 14px; top: 12px; margin: 0; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); transition: opacity .6s; pointer-events: none; }
+.l3d-hint.gone { opacity: 0; }
+.l3d-fail { margin: 0; padding: 60px 24px; text-align: center; font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+@media (max-width: 620px) {
+  .l3d-stage canvas[data-lab3d] { aspect-ratio: 16 / 9; }
+  .l3d-val { font-size: 12px; padding: 1px 5px; }
+  .l3d-thumb { left: 10px; top: 10px; width: auto; display: flex; align-items: center; gap: 8px; } .l3d-thumb img { width: 46px; height: 46px; }
+  .l3d-thumb figcaption { margin-top: 0; }
+  .lab-frame canvas.l3d-map { left: 10px; top: 10px; width: 76px; height: 76px; }
+  .l3d-hint { right: 10px; top: 8px; }
+}
+
 /* in-page anchors (home -> consulting/#fit, #contact) land below the sticky nav,
    which is two rows tall on phones */
 section[id] { scroll-margin-top: 72px; }
