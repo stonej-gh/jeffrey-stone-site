@@ -116,7 +116,7 @@
       <p class="ch-tag">04 · A layer</p>
       <h2>Sixty-four neurons reading the same list</h2>
       <div class="prose">
-        <p>One neuron draws one line. Hand the same nineteen numbers to sixty-four neurons, each with its own weights, and you get sixty-four answers, which make a new list. That is a <b>layer</b>. Stack the weights of all sixty-four in rows and you have a grid of numbers called a <b>matrix</b>. Doing all sixty-four dot products at once is called a <b>matrix multiply</b>.</p>
+        <p>One neuron turns a list of numbers into a single number. Hand the same nineteen numbers to sixty-four neurons, each with its own weights, and you get sixty-four answers, which make a new list. That is a <b>layer</b>. Stack the weights of all sixty-four in rows and you have a grid of numbers called a <b>matrix</b>. Doing all sixty-four dot products at once is called a <b>matrix multiply</b>.</p>
         <p><a class="net" href="../../research/worm/">The Pilot</a> is three layers. Nineteen numbers go into sixty-four neurons, those feed sixty-four more, and those feed twelve that are left unsquashed. Count the knobs: 19 &times; 64 weights and 64 biases, then 64 &times; 64 and 64, then 64 &times; 12 and 12. That comes to 6,220, and the toy below runs on all of them.</p>
       </div>
       <div class="lab-frame">
