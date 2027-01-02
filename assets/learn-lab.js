@@ -519,8 +519,16 @@
       var odds = Math.exp(s[0] - s[1]);
       setText('sm-odds', (odds >= 100 ? odds.toFixed(0) : odds.toFixed(1)) + ' to 1');
     }
-    on('sm-plus', function () { for (var i = 0; i < 5; i++) scores[i] = Math.min(6, Math.round((scores[i] + 1) * 10) / 10); draw(); });
-    on('sm-minus', function () { for (var i = 0; i < 5; i++) scores[i] = Math.max(-4, Math.round((scores[i] - 1) * 10) / 10); draw(); });
+    // +1 or -1 to ALL moves every score together or none: pinning one bar at
+    // the range's end while the rest moved would change the shares, which is
+    // the one thing this button is there to show does not happen
+    function shiftAll(d) {
+      for (var i = 0; i < 5; i++) if (scores[i] + d > 6 || scores[i] + d < -4) return;
+      for (i = 0; i < 5; i++) scores[i] = Math.round((scores[i] + d) * 10) / 10;
+      draw();
+    }
+    on('sm-plus', function () { shiftAll(1); });
+    on('sm-minus', function () { shiftAll(-1); });
     on('sm-reset', function () { for (var i = 0; i < 5; i++) scores[i] = START[i]; draw(); });
     register({ canvas: canvas, resize: c.resize, draw: draw, step: function () {}, need: function () { return false; } });
   })();
@@ -711,7 +719,7 @@
   (function dot() {
     var canvas = document.querySelector('canvas[data-lab="dot"]');
     if (!canvas) return;
-    var c = setupCanvas(canvas, 500, 680), ctx = c.ctx, L = c.L;
+    var c = setupCanvas(canvas, 500, 716), ctx = c.ctx, L = c.L;
     var A = { x: 3, y: 1 }, B = { x: 2, y: 2 }, drag = null, R = 4.5;
     function box() { return L.narrow ? { x: 12, y: 12, s: 456 } : { x: 18, y: 14, s: 472 }; }
     function PX(b, v) { return b.x + b.s / 2 + v * b.s / (2 * R); }
@@ -801,7 +809,7 @@
   (function neuron() {
     var canvas = document.querySelector('canvas[data-lab="neuron"]');
     if (!canvas) return;
-    var c = setupCanvas(canvas, 500, 730), ctx = c.ctx, L = c.L;
+    var c = setupCanvas(canvas, 500, 836), ctx = c.ctx, L = c.L;
     var START = { w1: 1, w2: 1, b: 0, x1: 2, x2: -1 };
     function num(v) { return (v < 0 ? '−' : '') + Math.abs(v).toFixed(1); }
     var W = { x: START.w1, y: START.w2 }, X = { x: START.x1, y: START.x2 }, bias = START.b, drag = null, R = 4.5;

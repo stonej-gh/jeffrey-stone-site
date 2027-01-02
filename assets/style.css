@@ -583,3 +583,19 @@ section[id] { scroll-margin-top: 72px; }
 .controls.tri .ctrl:nth-child(3) { grid-column: 1; grid-row: 2; }
 @media (max-width: 680px) { .controls.tri .ctrl:nth-child(n) { grid-column: auto; grid-row: auto; } }
 @media (min-width: 681px) { .controls.tri { grid-template-columns: 1.4fr 1fr; } }
+
+/* editorial notes: [ED: ...] left in a HELD page for the owner's hand pass.
+   scripts/hold.py refuses to publish any page that still carries one. */
+.ednote { font-family: var(--font-mono); font-size: .8em; font-weight: 500; letter-spacing: 0; text-transform: none;
+  color: #ffc887; background: rgba(255,200,135,.09); border: 1px dashed rgba(255,200,135,.55);
+  border-radius: 5px; padding: 1px 6px; margin: 0 3px; white-space: normal; }
+h1 .ednote, h2 .ednote, h3 .ednote { font-size: 12.5px; vertical-align: middle; }
+blockquote .ednote { font-size: 12.5px; font-style: normal; }
+/* a wide slider that shares its row with a label and a readout must not
+   push past the toy's frame on a phone */
+@media (max-width: 620px) {
+  .lab-bar label { flex-wrap: wrap; max-width: 100%; min-width: 0; }
+  .lab-bar label input[type="range"].lab-wide { flex: 1 1 160px; width: auto; min-width: 0; max-width: 100%; }
+}
+/* a 3-D scene that does not turn (nothing is hidden behind anything) */
+.l3d-stage.l3d-fixed canvas[data-lab3d] { cursor: default; }
