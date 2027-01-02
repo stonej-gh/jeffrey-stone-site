@@ -18,6 +18,11 @@
   var PALETTE = [CYAN, GOLD, VIOLET, RUST, BLUE];
   var MONO = '600 13px ui-monospace, "SF Mono", Menlo, monospace';
   var MONO_S = '500 11.5px ui-monospace, "SF Mono", Menlo, monospace';
+  var MOVE = '500 13px ui-monospace, "SF Mono", Menlo, monospace';
+  var MOVE_B = '700 13px ui-monospace, "SF Mono", Menlo, monospace';
+  // names a reader has to read: lighter than MUTED, and full-strength hues for
+  // burn and fire (at 60% they sank into the black; owner, 2027-01-01)
+  var LABEL = '#b9c4d6', FIRE = '#f09a76';
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- the arithmetic the lesson is about ---------- */
@@ -186,7 +191,7 @@
     'room to the wall', 'distance to the enemy', 'closing speed', 'enemy’s height',
     'hits taken', 'hits landed', 'gun cooling down',
     'nearest shot, distance', 'nearest shot, sin', 'nearest shot, cos', 'fuel'];
-  var TURN = { '-1': '↻', '0': '•', '1': '↺' };
+  var TURN = { '-1': 'cw', '0': '', '1': 'ccw' };   // +1 is counter-clockwise, in the lab and on the screen
 
   // the pilot's forward pass, the same loop as ml-toys orbitduel/netpilot.py
   // (weighted sum plus bias per row, tanh between layers, the last layer raw),
@@ -206,10 +211,21 @@
   }
   function moveWords(D, a) {
     var t = D.actions[a][0], parts = [];
-    parts.push(t === 0 ? 'hold course' : t > 0 ? 'turn ↺' : 'turn ↻');
+    parts.push(t === 0 ? 'hold course' : t > 0 ? 'turn ccw' : 'turn cw');
     if (D.actions[a][1]) parts.push('burn');
     if (D.actions[a][2]) parts.push('fire');
     return parts.join(' + ');
+  }
+  // one of the twelve moves as three aligned columns, turn, engine, gun, with a
+  // dash where the move does nothing (owner: words, not symbols). MOVE_W wide.
+  var MOVE_W = 103;
+  function drawMove(ctx, x, y, t, lit) {
+    var cols = [[TURN[t[0]], lit ? INK : LABEL, 0, 23], [t[1] ? 'burn' : '', GOLD, 32, 31], [t[2] ? 'fire' : '', FIRE, 72, 31]];
+    for (var i = 0; i < 3; i++) {
+      var c = cols[i];
+      if (c[0]) text(ctx, x + c[2], y, c[0], c[1], lit ? MOVE_B : MOVE);
+      else text(ctx, x + c[2] + c[3] / 2, y, '–', lit ? INK : MUTED, lit ? MOVE_B : MOVE, 'center');
+    }
   }
   // cyan for positive, rust for negative, strength as opacity
   function signColor(v, lim) {
@@ -254,8 +270,11 @@
       ctx.beginPath(); ctx.arc(X(m.lz[i][0]), Y(m.lz[i][1]), 2.6, 0, TAU);
       ctx.fillStyle = m.lz[i][2] === 0 ? CYAN : RUST; ctx.fill();
     }
-    if (m.o[3]) ship(X(m.o[0]), Y(m.o[1]), -m.o[2], RUST);
-    ship(X(m.s[0]), Y(m.s[1]), -m.s[2], CYAN);
+    // the lab's heading 0 is nose up (+y), a quarter turn from the glyph's
+    // +x, and counts counter-clockwise; the canvas counts clockwise
+    function nose(h) { return -(h + Math.PI / 2); }
+    if (m.o[3]) ship(X(m.o[0]), Y(m.o[1]), nose(m.o[2]), RUST);
+    ship(X(m.s[0]), Y(m.s[1]), nose(m.s[2]), CYAN);
     text(ctx, b.x + 12, b.y + 22, 'THE PILOT', CYAN, MONO_S);
     text(ctx, b.x + b.w - 12, b.y + 22, small ? 'OPPONENT' : 'SCRIPTED OPPONENT, LEVEL ' + D.match.level, RUST, MONO_S, 'right');
     if (!small) {
@@ -337,7 +356,7 @@
         var D = st.D, z = st.z, a = st.a, px, py, pw, rowH;
         if (L.narrow) { px = 12; py = b.y + b.h + 34; pw = 456; rowH = 26; }
         else { px = b.x + b.w + 26; py = 56; pw = L.W - px - 18; rowH = 36; }
-        var p = softmax(z, 1), labW = 92, bx = px + labW, bw = pw - labW - 50;
+        var p = softmax(z, 1), labW = MOVE_W + 14, bx = px + labW, bw = pw - labW - 50;
         text(ctx, px, py - 16, shares ? 'TWELVE SHARES (SOFTMAX)' : 'TWELVE SCORES', INK, MONO_S);
         var lim = 0, i;
         for (i = 0; i < 12; i++) lim = Math.max(lim, Math.abs(z[i]));
@@ -347,10 +366,7 @@
         ctx.beginPath(); ctx.moveTo(zx, py - 4); ctx.lineTo(zx, py + rowH * 12 - 6); ctx.stroke();
         for (i = 0; i < 12; i++) {
           var y = py + rowH * i, bh = rowH - 10, t = D.actions[i], win = i === a;
-          // the move as three glyphs: turn, engine, gun
-          text(ctx, px, y + bh / 2 + 4.5, TURN[t[0]], win ? INK : MUTED, MONO);
-          text(ctx, px + 20, y + bh / 2 + 4.5, t[1] ? 'burn' : '', win ? GOLD : 'rgba(255,200,135,0.6)', MONO_S);
-          text(ctx, px + 54, y + bh / 2 + 4.5, t[2] ? 'fire' : '', win ? RUST : 'rgba(217,130,95,0.7)', MONO_S);
+          drawMove(ctx, px, y + bh / 2 + 4.5, t, win);
           var len = shares ? p[i] * bw : z[i] / lim * bw / 2;
           ctx.fillStyle = win ? CYAN : 'rgba(128,139,159,0.5)';
           rrect(ctx, zx, y, len, bh, 3); ctx.fill();
@@ -405,13 +421,13 @@
       'closing speed', 'enemy height', 'hits taken', 'hits landed', 'gun cooling',
       'shot distance', 'shot angle, sin', 'shot angle, cos', 'fuel'];
     var STRONG = 12;                // wires drawn at full strength; the rest are a haze
-    var IN_W = 118, OUT_W = 84;     // room for the names, left and right of the net
+    var IN_W = 118, OUT_W = MOVE_W + 10;     // room for the names, left and right of the net
     var touch = window.matchMedia('(pointer: coarse)').matches;
     function layout(L, b) {
       // four columns: 19 inputs, 8x8, 8x8, 12 scores
       var g = { named: !L.narrow };
-      if (L.narrow) { g.c = 17; g.top = b.y + b.h + 44; g.x0 = 12; }
-      else if (L.mid) { g.c = 22; g.top = b.y + b.h + 52; g.x0 = 18 + IN_W; }
+      if (L.narrow) { g.c = 16.5; g.top = b.y + b.h + 44; g.x0 = 12; }
+      else if (L.mid) { g.c = 21; g.top = b.y + b.h + 52; g.x0 = 18 + IN_W; }
       else { g.c = 21; g.top = 62; g.x0 = b.x + b.w + 24 + IN_W; }
       g.gap = (L.W - g.x0 - 10 - OUT_W - 18 * g.c) / 3;
       g.x = [g.x0, g.x0 + g.c + g.gap, g.x0 + 9 * g.c + 2 * g.gap, g.x0 + 17 * g.c + 3 * g.gap];
@@ -443,10 +459,10 @@
         var D = window.PILOT_DATA, r = D.field.h / D.field.w;
         if (L.narrow) return { x: 12, y: 12, w: 456, h: 456 * r };
         if (L.mid) return { x: 18, y: 14, w: 400, h: 400 * r };
-        return { x: 18, y: 62, w: 246, h: 246 * r };
+        return { x: 18, y: 62, w: 234, h: 234 * r };
       },
       panel: function (ctx, L, b, st) {
-        var g = layout(L, b), all = st.all, D = st.D, k, i, r, lit, t;
+        var g = layout(L, b), all = st.all, D = st.D, k, i, r, lit;
         var names = ['19 IN', '64', '64', '12 OUT'], lims = [1.5, 1, 1, 8];
         cells = [];
         // the wires into the chosen cell: one per number it reads, each worth
@@ -476,15 +492,13 @@
             if (k === 3 && i === st.a) { ctx.strokeStyle = GOLD; ctx.lineWidth = 2; rrect(ctx, r.x - 3, r.y - 3, r.s + 6, r.s + 6, 5); ctx.stroke(); }
             var ly = r.y + r.s / 2 + 4, x0 = r.x, x1 = r.x + r.s;
             if (k === 0 && g.named) {
-              text(ctx, r.x - 7, ly, SHORT[i], lit ? INK : MUTED, MONO_S, 'right');
+              text(ctx, r.x - 7, ly, SHORT[i], lit ? INK : LABEL, MONO_S, 'right');
               x0 = r.x - IN_W;
             }
             if (k === 3) {
-              // the same three marks as the next lesson's score list
-              t = D.actions[i]; lit = lit || i === st.a; x1 = r.x + r.s + OUT_W;
-              text(ctx, r.x + r.s + 9, ly, TURN[t[0]], lit ? INK : MUTED, MONO);
-              if (t[1]) text(ctx, r.x + r.s + 24, ly, 'burn', lit ? GOLD : 'rgba(255,200,135,0.6)', MONO_S);
-              if (t[2]) text(ctx, r.x + r.s + 56, ly, 'fire', lit ? RUST : 'rgba(217,130,95,0.7)', MONO_S);
+              // named the same way as in the next lesson's score list
+              lit = lit || i === st.a; x1 = r.x + r.s + OUT_W;
+              drawMove(ctx, r.x + r.s + 9, ly, D.actions[i], lit);
             }
             cells.push({ k: k, i: i, x0: x0, x1: x1, y: r.y, s: r.s });
           }
