@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Numbers in, numbers out | Jeffrey Stone</title>
+<meta name="description" content="Vectors, the dot product, a neuron and a layer, taught with four toys. The last one shows every number inside the pilot from the lab notebooks as it flies a match.">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="Numbers in, numbers out">
+<meta property="og:description" content="Inside every network is one small operation, repeated. Four toys, ending with every number in a real one.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Jeffrey Stone">
+<meta property="og:url" content="https://jeffrey-stone.com/learn/numbers/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Numbers in, numbers out">
+<meta name="twitter:description" content="Inside every network is one small operation, repeated. Four toys, ending with every number in a real one.">
+<link rel="icon" type="image/svg+xml" href="../../assets/icon.svg">
+<link rel="icon" href="../../assets/apple-touch-icon.png" sizes="180x180">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="../../"><span class="dot"></span> Jeffrey&nbsp;Stone</a>
+    <nav class="nav-links">
+      <a href="../../">Home</a>
+      <a href="../../consulting/">Consulting</a>
+      <a href="../../learn/" aria-current="page">Learn</a>
+      <a href="../../research/">Research</a>
+      <a href="../../spacewar/">Spacewar</a>
+      <a href="../../rabbitbrush/">Rabbitbrush</a>
+      <a href="../../orbits/">Orbits</a>
+    </nav>
+  </div>
+</header>
+
+<section class="page-head" style="padding-bottom:0;">
+  <div class="wrap">
+    <p class="steps"><span class="lbl"><a href="../">Learn</a> · lesson</span><a class="s" href="../why/">00</a><span class="s here" aria-current="page">01</span><span class="s soon" title="Coming soon">02</span><span class="s soon" title="Coming soon">03</span><span class="s soon" title="Coming soon">04</span><span class="s soon" title="Coming soon">05</span><span class="s soon" title="Coming soon">06</span><span class="s soon" title="Coming soon">07</span><span class="s soon" title="Coming soon">08</span><span class="s soon" title="Coming soon">09</span></p>
+    <p class="eyebrow">Lesson 1 · four toys · twelve minutes</p>
+    <h1>Numbers in, <span style="color:var(--cyan)">numbers out</span></h1>
+    <div class="lesson-brief">
+      <p class="lede"><a href="../why/">Lesson 0</a> ended with a machine made of knobs. This one looks inside it. Inside every network in the notebooks there is one small operation, repeated: multiply some numbers by some weights and add them up. By the end you will have run every number inside a pilot that learned to fly by trial, error and correction, over tens of thousands of simulated games. No program, script or set of rules tells the Pilot how to fly.</p>
+      <p class="lesson-rail"><span>You need: <b>lesson 0, multiplication</b></span><span>You leave with: <b>vector, dot product, weight, bias, neuron, layer</b></span></p>
+    </div>
+  </div>
+</section>
+
+<section class="flush">
+  <div class="wrap">
+
+    <div class="chapter" id="vector" style="margin-top:0;">
+      <p class="ch-tag">01 · A list of numbers</p>
+      <h2>The Pilot cannot see the screen</h2>
+      <div class="prose">
+        <p><span class="net">The Pilot</span> never sees a picture. Fifteen times a second the game hands it nineteen numbers and nothing else: how high it is above the hole, how fast it is circling, where the enemy sits off its nose, how much fuel is left. That list is the whole world, as far as <span class="net">the Pilot</span> knows.</p>
+        <p>A list of numbers in a fixed order is called a <b>vector</b>. The order matters as much as the values: the tenth number is always the distance to the enemy. Everything a network touches gets turned into vectors first. <span class="net">The Owl</span> encodes a photo as 1,536 numbers. Here, a dogfight is just nineteen.</p>
+      </div>
+      <div class="lab-frame">
+        <canvas data-lab="senses" width="960" height="520" aria-label="Interactive toy: one recorded match of the real pilot, with the nineteen numbers it is given at each moment shown as named bars. Drag the timeline or press play."></canvas>
+        <div class="lab-bar">
+          <button class="lab-btn primary" id="senses-play" type="button">Play</button>
+          <input class="lab-wide" type="range" id="senses-time" min="0" max="213" step="1" value="0" aria-label="Moment in the match">
+        </div>
+      </div>
+      <p class="lab-cap"><b>What <span class="net">the Pilot</span> knows.</b> Play the match and watch the list. Angles come as two numbers each, a sine and a cosine, so that 359 degrees and 1 degree look like the neighbors they are.</p>
+    </div>
+
+    <div class="chapter" id="dot-product">
+      <p class="ch-tag">02 · The dot product</p>
+      <h2>One number for how much two lists agree</h2>
+      <div class="prose">
+        <p>Take two lists of the same length. Multiply them pair by pair and add up the results. That is the <b>dot product</b>, and it is most of the arithmetic in machine learning.</p>
+        <p>When the two lists are drawn as arrows, the number has a meaning. It is large when the arrows point the same way, zero when they are square to each other, and negative when they point apart. It measures agreement.</p>
+      </div>
+      <div class="lab-frame">
+        <canvas data-lab="dot" width="960" height="500" aria-label="Interactive toy: two arrows on a grid with draggable tips. A panel multiplies their coordinates pair by pair and adds the results to give the dot product."></canvas>
+        <div class="lab-bar">
+          <button class="lab-btn" id="dot-same" type="button">Same way</button>
+          <button class="lab-btn" id="dot-square" type="button">Square</button>
+          <button class="lab-btn" id="dot-opp" type="button">Opposite</button>
+          <span class="lab-read">DOT PRODUCT <b id="dot-read">–</b></span>
+          <span class="lab-read">ANGLE BETWEEN <b id="dot-angle">–</b></span>
+        </div>
+      </div>
+      <p class="lab-cap"><b>Multiply the pairs, add them up.</b> Drag either arrowhead. The thick bar along <b>a</b> is the shadow <b>b</b> casts on it, and the dot product is that shadow times the length of <b>a</b>. Press <b>SQUARE</b>: the shadow vanishes, and the two products cancel to zero.</p>
+    </div>
+
+    <div class="chapter" id="neuron">
+      <p class="ch-tag">03 · A neuron</p>
+      <h2>A neuron is a dot product with a bias</h2>
+      <div class="prose">
+        <p>A <b>neuron</b> holds a list of <b>weights</b>, one for each input. It takes the dot product of its weights with the inputs and adds one more number of its own, the <b>bias</b>. As in English, a bias is a leaning the neuron has before it sees any input. The weights say what it is looking for. The bias says how easily it is convinced.</p>
+        <p>Then it squashes the sum to keep it in range. <a class="net" href="../../research/worm/">The Pilot</a>'s neurons use <b id="tanh">tanh</b>, which passes small sums nearly unchanged and flattens big ones toward +1 or −1. Without the squash, a stack of neurons would collapse into one big dot product. <a href="../../research/worm/#pilot">The Pilot's notebook</a> shows why.</p>
+      </div>
+      <div class="lab-frame">
+        <canvas data-lab="neuron" width="960" height="500" aria-label="Interactive toy: one neuron with two inputs. Drag the gold arrow to set its two weights and the violet dot to set the input; a slider sets the bias. The plane is shaded by the neuron's answer for every input, with a white line where the sum is zero, and a panel shows the dot product, the bias and the tanh squash."></canvas>
+        <div class="lab-bar">
+          <button class="lab-btn primary" id="nr-reset" type="button">Reset</button>
+          <button class="lab-btn" id="nr-onfence" type="button">On the fence</button>
+          <button class="lab-btn" id="nr-sharp" type="button">Big weights</button>
+          <button class="lab-btn" id="nr-soft" type="button">Small weights</button>
+          <label>W1 <input type="range" id="nr-w1" min="-4" max="4" step="0.5" value="1" list="nr-b-ticks" aria-label="First weight"> <b id="nr-w1-read">+1.0</b></label>
+          <label>W2 <input type="range" id="nr-w2" min="-4" max="4" step="0.5" value="1" list="nr-b-ticks" aria-label="Second weight"> <b id="nr-w2-read">+1.0</b></label>
+          <label>BIAS <input type="range" id="nr-b" min="-4" max="4" step="0.5" value="0" list="nr-b-ticks" aria-label="Bias"> <b id="nr-b-read">+0.0</b></label>
+          <datalist id="nr-b-ticks"><option value="-4"></option><option value="-2"></option><option value="0"></option><option value="2"></option><option value="4"></option></datalist>
+          <button class="lab-btn" id="nr-b0" type="button">Bias 0</button>
+        </div>
+      </div>
+      <p class="lab-cap"><b>The dot-product toy, now with a bias.</b> Drag the gold arrow to set the weights and the violet dot to set the input. The white fence is where the sum is exactly zero. It is the line you tilted by hand in lesson 0. The arrow points at the YES side, and the bias slides the fence along it. Try <b>ON THE FENCE</b>, then nudge the input across.</p>
+    </div>
+
+    <div class="chapter" id="layer">
+      <p class="ch-tag">04 · A layer</p>
+      <h2>Sixty-four neurons reading the same list</h2>
+      <div class="prose">
+        <p>One neuron draws one line. Hand the same nineteen numbers to sixty-four neurons, each with its own weights, and you get sixty-four answers, which make a new list. That is a <b>layer</b>. Stack the weights of all sixty-four in rows and you have a grid of numbers called a <b>matrix</b>. Doing all sixty-four dot products at once is called a <b>matrix multiply</b>.</p>
+        <p><a class="net" href="../../research/worm/">The Pilot</a> is three layers. Nineteen numbers go into sixty-four neurons, those feed sixty-four more, and those feed twelve that are left unsquashed. Count the knobs: 19 &times; 64 weights and 64 biases, then 64 &times; 64 and 64, then 64 &times; 12 and 12. That comes to 6,220, and the toy below runs on all of them.</p>
+      </div>
+      <div class="lab-frame">
+        <canvas data-lab="brain" width="960" height="520" aria-label="Interactive toy: every number inside the real pilot during one recorded match, drawn as colored cells in four columns: 19 inputs, two layers of 64 neurons, and 12 scores. The inputs and the scores are named. Selecting a neuron or a score draws the wires into it, each showing its weight times the number it carries."></canvas>
+        <div class="lab-bar">
+          <button class="lab-btn primary" id="brain-play" type="button">Play</button>
+          <input class="lab-wide" type="range" id="brain-time" min="0" max="213" step="1" value="0" aria-label="Moment in the match">
+          <span class="lab-read">MOVE <b class="wide" id="brain-move">–</b></span>
+        </div>
+      </div>
+      <p class="lab-cap"><b>The whole pilot.</b> Each cell is one number, blue-green for positive and rust for negative. Click a neuron or a score to see the wires into it. Each wire shows its weight times the number it carries, so the wires change as the match plays. The dozen that add the most are drawn strongest, and in a square of sixty-four the cells that add little go dim. The twelve on the right are scores, one per move, and the gold box is the move it takes. What to do with twelve scores is the next lesson.</p>
+    </div>
+
+    <div class="chapter" id="remember">
+      <p class="ch-tag">05 · If you remember five things</p>
+      <div class="quote-strip">
+        <blockquote>"A vector is a list of numbers in a fixed order."</blockquote>
+        <blockquote>"A dot product multiplies the pairs and adds them up."</blockquote>
+        <blockquote>"A neuron is a dot product, a bias and a squash."</blockquote>
+        <blockquote>"A layer is many neurons reading the same list."</blockquote>
+        <blockquote>"The Pilot is three layers and 6,220 numbers."</blockquote>
+      </div>
+    </div>
+
+    <div class="lesson-next">
+      <span class="btn btn-primary soon" aria-disabled="true">Next: from scores to a choice &middot; coming soon</span>
+      <a class="btn btn-ghost" href="../why/">Back: a machine you do not program</a>
+      <a class="btn btn-ghost" href="../">The whole course</a>
+    </div>
+
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="homage">
+      <p class="eyebrow">The fine print</p>
+      <p><a class="net" href="../../research/worm/">The Pilot</a> in these toys is the champion of the lab in <a href="../../research/worm/">notebook 01</a>, the experiment the game's own opponent grew out of. Its weights and the code that trained it are public and MIT-licensed in <a href="https://github.com/stonej-gh/ml-toys">ml-toys</a>.</p>
+    </div>
+    <div class="foot-bar">
+      <span>&copy; 2026 Jeffrey Stone</span>
+      <span class="free">Free forever · no ads · <a class="tip" href="https://buymeacoffee.com/jeffreystone"><span class="tip-chip"><img src="../../assets/bmc-logo.svg" alt=""></span>Buy me a Coffee</a></span>
+      <span><a href="../../support/">Support</a> · <a href="../../privacy/">Privacy</a> · <a href="../../share/">Share</a> · <a href="mailto:letters@jeffrey-stone.com">letters@jeffrey-stone.com</a></span>
+    </div>
+  </div>
+</footer>
+
+<script src="../../assets/learn/pilot-data.js"></script>
+<script src="../../assets/learn-lab.js"></script>
+</body>
+</html>

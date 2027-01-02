@@ -39,15 +39,19 @@
   }
   /* ---------- shared plumbing ---------- */
 
-  function setupCanvas(canvas, wideH, narrowH) {
+  // midH (optional): a toy with a third, 720-wide layout for a tablet held
+  // upright, where a 960 layout would shrink its labels past reading. Not for
+  // a phone on its side: that is as wide, but has no height for it.
+  function setupCanvas(canvas, wideH, narrowH, midH) {
     var ctx = canvas.getContext('2d');
-    var L = { W: 960, H: wideH, narrow: false };
+    var L = { W: 960, H: wideH, narrow: false, mid: false };
     function resize() {
       var dpr = Math.min(window.devicePixelRatio || 1, 2);
       var cw = canvas.clientWidth || 960;
       L.narrow = cw < 620;
-      L.W = L.narrow ? 480 : 960;
-      L.H = L.narrow ? narrowH : wideH;
+      L.mid = !!midH && !L.narrow && cw < 860 && window.innerHeight > window.innerWidth;
+      L.W = L.narrow ? 480 : L.mid ? 720 : 960;
+      L.H = L.narrow ? narrowH : L.mid ? midH : wideH;
       canvas.width = Math.round(cw * dpr);
       canvas.height = Math.round(cw * dpr * L.H / L.W);
       var s = canvas.width / L.W;
@@ -261,21 +265,23 @@
     }
   }
 
-  /* opts: lab, wideH, narrowH, ids {time, play}, arena(L) -> box, small,
+  /* opts: lab, wideH, narrowH, midH (optional), ids {time, play}, arena(L) -> box, small,
      panel(ctx, L, box, st), readout(st), tap(p, L, box) */
   function pilotToy(opts) {
     var canvas = document.querySelector('canvas[data-lab="' + opts.lab + '"]');
     var D = window.PILOT_DATA;
     if (!canvas || !D) return null;
-    var c = setupCanvas(canvas, opts.wideH, opts.narrowH), ctx = c.ctx, L = c.L;
+    var c = setupCanvas(canvas, opts.wideH, opts.narrowH, opts.midH), ctx = c.ctx, L = c.L;
     var M = D.moments, N = M.length;
     var st = { D: D, idx: 0, all: null, z: null, a: 0 };
     var acc = 0, playing = false, cache = {};
     var slider = document.getElementById(opts.ids.time);
     var playBtn = document.getElementById(opts.ids.play);
+    // every layer's numbers at any decision of the match
+    st.at = function (i) { return cache[i] || (cache[i] = forwardAll(D.model.layers, M[i].obs)); };
     function draw() {
       ctx.clearRect(0, 0, L.W, L.H);
-      st.all = cache[st.idx] || (cache[st.idx] = forwardAll(D.model.layers, M[st.idx].obs));
+      st.all = st.at(st.idx);
       st.z = st.all[st.all.length - 1]; st.a = argmax(st.z);
       var b = opts.arena(L);
       drawPilotArena(ctx, D, b, st.idx, !!opts.small);
@@ -387,14 +393,27 @@
     }
   });
 
-  /* lesson 1, toy 4: every number in the net. Tap a cell to see what it reads. */
+  /* lesson 1, toy 4: every number in the net. Tap a cell to see what it reads.
+     Three layouts: wide (arena left, net right), mid (upright tablet: arena
+     and words on top, net below) and narrow (phone: the same, and the input
+     names are dropped; tapping an input still names it). */
   (function brainToy() {
-    var sel = { layer: 1, i: 0 }, cells = [];
+    var sel = { layer: 1, i: 0 }, cells = [], lim = null;
+    // SENSES, cut to fit beside the cells; the full name shows on a click
+    var SHORT = ['height', 'speed away', 'speed around', 'nose angle, sin', 'nose angle, cos',
+      'enemy angle, sin', 'enemy angle, cos', 'enemy alive', 'room to wall', 'enemy distance',
+      'closing speed', 'enemy height', 'hits taken', 'hits landed', 'gun cooling',
+      'shot distance', 'shot angle, sin', 'shot angle, cos', 'fuel'];
+    var STRONG = 12;                // wires drawn at full strength; the rest are a haze
+    var IN_W = 118, OUT_W = 84;     // room for the names, left and right of the net
+    var touch = window.matchMedia('(pointer: coarse)').matches;
     function layout(L, b) {
       // four columns: 19 inputs, 8x8, 8x8, 12 scores
-      var g = {};
-      if (L.narrow) { g.c = 17; g.top = b.y + b.h + 44; g.x0 = 14; g.gap = 34; }
-      else { g.c = 21; g.top = 50; g.x0 = b.x + b.w + 30; g.gap = (L.W - g.x0 - 18 - 18 * g.c) / 3; }
+      var g = { named: !L.narrow };
+      if (L.narrow) { g.c = 17; g.top = b.y + b.h + 44; g.x0 = 12; }
+      else if (L.mid) { g.c = 22; g.top = b.y + b.h + 52; g.x0 = 18 + IN_W; }
+      else { g.c = 21; g.top = 62; g.x0 = b.x + b.w + 24 + IN_W; }
+      g.gap = (L.W - g.x0 - 10 - OUT_W - 18 * g.c) / 3;
       g.x = [g.x0, g.x0 + g.c + g.gap, g.x0 + 9 * g.c + 2 * g.gap, g.x0 + 17 * g.c + 3 * g.gap];
       return g;
     }
@@ -404,61 +423,127 @@
       if (layer === 3) return { x: g.x[3], y: g.top + i * c * 1.55, s: c - 2 };
       return { x: g.x[layer] + (i % 8) * c, y: g.top + Math.floor(i / 8) * c + (19 * c - 8 * c) / 2, s: c - 2 };
     }
+    // the largest |weight x input| on any wire into the chosen cell over the
+    // whole match: one fixed scale, so a wire that brightens really grew
+    function wireLimit(st) {
+      var key = sel.layer + ':' + sel.i;
+      if (lim && lim.key === key) return lim.v;
+      var w = st.D.model.layers[sel.layer - 1].w[sel.i], m = 1e-6, n, i, src;
+      for (n = 0; n < st.D.moments.length; n++) {
+        src = st.at(n)[sel.layer - 1];
+        for (i = 0; i < w.length; i++) m = Math.max(m, Math.abs(w[i] * src[i]));
+      }
+      lim = { key: key, v: m };
+      return m;
+    }
     pilotToy({
-      lab: 'brain', wideH: 520, narrowH: 720, ids: { time: 'brain-time', play: 'brain-play' },
+      lab: 'brain', wideH: 520, narrowH: 745, midH: 740, ids: { time: 'brain-time', play: 'brain-play' },
       small: true,
       arena: function (L) {
         var D = window.PILOT_DATA, r = D.field.h / D.field.w;
         if (L.narrow) return { x: 12, y: 12, w: 456, h: 456 * r };
-        return { x: 18, y: 50, w: 372, h: 372 * r };
+        if (L.mid) return { x: 18, y: 14, w: 400, h: 400 * r };
+        return { x: 18, y: 62, w: 246, h: 246 * r };
       },
       panel: function (ctx, L, b, st) {
-        var g = layout(L, b), all = st.all, D = st.D, k, i, r;
+        var g = layout(L, b), all = st.all, D = st.D, k, i, r, lit, t;
         var names = ['19 IN', '64', '64', '12 OUT'], lims = [1.5, 1, 1, 8];
         cells = [];
-        // the wires into the chosen cell: one per number it reads, colored
-        // by the weight on it
+        // the wires into the chosen cell: one per number it reads, each worth
+        // what it adds to the sum right now, weight x input. share[i] is 1 for
+        // the strongest STRONG of them and falls off smoothly below that, so
+        // a wire fades in and out of the haze instead of popping
+        var adds = [], share = [];
         if (sel.layer > 0) {
-          var w = D.model.layers[sel.layer - 1].w[sel.i], to = cellRect(g, sel.layer, sel.i), wmax = 0;
-          for (i = 0; i < w.length; i++) wmax = Math.max(wmax, Math.abs(w[i]));
-          for (i = 0; i < w.length; i++) {
-            var fr = cellRect(g, sel.layer - 1, i);
-            ctx.strokeStyle = signColor(w[i], wmax); ctx.lineWidth = 0.4 + 2.2 * Math.abs(w[i]) / wmax;
-            ctx.beginPath(); ctx.moveTo(fr.x + fr.s, fr.y + fr.s / 2); ctx.lineTo(to.x, to.y + to.s / 2); ctx.stroke();
-          }
+          var w = D.model.layers[sel.layer - 1].w[sel.i], from = all[sel.layer - 1];
+          for (i = 0; i < w.length; i++) adds.push(w[i] * from[i]);
+          var cut = adds.map(Math.abs).sort(function (p, q) { return q - p; })[STRONG - 1] || 1e-6;
+          for (i = 0; i < w.length; i++) share.push(Math.max(0, Math.min(1, (Math.abs(adds[i]) / cut - 0.6) / 0.4)));
         }
         for (k = 0; k < 4; k++) {
           text(ctx, g.x[k] + (k === 0 || k === 3 ? g.c / 2 - 1 : 4 * g.c - 1), g.top - 14, names[k], INK, MONO_S, 'center');
           for (i = 0; i < all[k].length; i++) {
-            r = cellRect(g, k, i);
+            r = cellRect(g, k, i); lit = k === sel.layer && i === sel.i;
             ctx.fillStyle = '#0b1019'; rrect(ctx, r.x, r.y, r.s, r.s, 3); ctx.fill();
             ctx.fillStyle = signColor(all[k][i], lims[k]); rrect(ctx, r.x, r.y, r.s, r.s, 3); ctx.fill();
-            if (k === sel.layer && i === sel.i) { ctx.strokeStyle = INK; ctx.lineWidth = 2; rrect(ctx, r.x - 1, r.y - 1, r.s + 2, r.s + 2, 4); ctx.stroke(); }
+            // a square of 64 being read: dim the cells that add little. The
+            // input column is never dimmed; none of its wires cross a cell
+            if (k === sel.layer - 1 && k > 0 && share[i] < 1) {
+              ctx.fillStyle = 'rgba(3,5,10,' + (0.72 * (1 - share[i])).toFixed(3) + ')';
+              rrect(ctx, r.x - 0.5, r.y - 0.5, r.s + 1, r.s + 1, 3); ctx.fill();
+            }
+            if (lit) { ctx.strokeStyle = INK; ctx.lineWidth = 2; rrect(ctx, r.x - 1, r.y - 1, r.s + 2, r.s + 2, 4); ctx.stroke(); }
             if (k === 3 && i === st.a) { ctx.strokeStyle = GOLD; ctx.lineWidth = 2; rrect(ctx, r.x - 3, r.y - 3, r.s + 6, r.s + 6, 5); ctx.stroke(); }
-            cells.push({ k: k, i: i, x: r.x, y: r.y, s: r.s });
+            var ly = r.y + r.s / 2 + 4, x0 = r.x, x1 = r.x + r.s;
+            if (k === 0 && g.named) {
+              text(ctx, r.x - 7, ly, SHORT[i], lit ? INK : MUTED, MONO_S, 'right');
+              x0 = r.x - IN_W;
+            }
+            if (k === 3) {
+              // the same three marks as the next lesson's score list
+              t = D.actions[i]; lit = lit || i === st.a; x1 = r.x + r.s + OUT_W;
+              text(ctx, r.x + r.s + 9, ly, TURN[t[0]], lit ? INK : MUTED, MONO);
+              if (t[1]) text(ctx, r.x + r.s + 24, ly, 'burn', lit ? GOLD : 'rgba(255,200,135,0.6)', MONO_S);
+              if (t[2]) text(ctx, r.x + r.s + 56, ly, 'fire', lit ? RUST : 'rgba(217,130,95,0.7)', MONO_S);
+            }
+            cells.push({ k: k, i: i, x0: x0, x1: x1, y: r.y, s: r.s });
           }
         }
+        // the wires go on top of the cells, the strong ones last, each from a
+        // dot on the cell it leaves
+        if (sel.layer > 0) {
+          var to = cellRect(g, sel.layer, sel.i), lim1 = wireLimit(st);
+          var order = adds.map(function (v, n) { return n; }).sort(function (p, q) { return Math.abs(adds[p]) - Math.abs(adds[q]); });
+          for (var n = 0; n < order.length; n++) {
+            i = order[n];
+            var fr = cellRect(g, sel.layer - 1, i), f = share[i];
+            var sx = sel.layer === 1 ? fr.x + fr.s : fr.x + fr.s / 2, sy = fr.y + fr.s / 2;
+            if (f > 0) {
+              // a dark edge, so a wire stays visible over a cell of its own color
+              ctx.globalAlpha = f * 0.85; ctx.strokeStyle = '#03050a';
+              ctx.lineWidth = 3.5 + 3 * Math.min(1, Math.abs(adds[i]) / lim1);
+              ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(to.x - 1, to.y + to.s / 2); ctx.stroke();
+            }
+            ctx.globalAlpha = 0.14 + 0.86 * f;
+            ctx.strokeStyle = signColor(adds[i], lim1 * 0.7);
+            ctx.lineWidth = 0.5 + f * (0.7 + 2.3 * Math.min(1, Math.abs(adds[i]) / lim1));
+            ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(to.x - 1, to.y + to.s / 2); ctx.stroke();
+            if (sel.layer > 1 && f > 0) {
+              ctx.globalAlpha = f; ctx.fillStyle = INK;
+              ctx.beginPath(); ctx.arc(sx, sy, 2, 0, TAU); ctx.fill();
+            }
+          }
+          ctx.globalAlpha = 1;
+        }
+        // the hint stays up (owner), in the empty space above the two squares,
+        // clear of every wire
+        var hx = (g.x[1] + g.x[2] + 8 * g.c) / 2, hy = g.top + 2.6 * g.c;
+        ctx.strokeStyle = GOLD; ctx.lineWidth = 1; rrect(ctx, hx - 66, hy - 16, 132, 25, 12); ctx.stroke();
+        text(ctx, hx, hy + 1, touch ? 'tap any cell' : 'click any cell', GOLD, MONO_S, 'center');
         // what the chosen cell is doing, in words
-        var tx = L.narrow ? 14 : 18, ty = L.narrow ? g.top + 19 * g.c + 22 : b.y + b.h + 40, lh = 19;
-        var v = all[sel.layer][sel.i];
+        var lh = 19, tx = L.narrow ? 14 : L.mid ? b.x + b.w + 22 : 18;
+        var ty = L.narrow ? g.top + 19 * g.c + 22 : L.mid ? b.y + 40 : b.y + b.h + 34;
+        var v = all[sel.layer][sel.i], lines;
         if (sel.layer === 0) {
-          text(ctx, tx, ty, 'INPUT ' + (sel.i + 1) + ' OF 19', INK, MONO_S);
-          text(ctx, tx, ty + lh, SENSES[sel.i], MUTED, MONO_S);
-          text(ctx, tx, ty + lh * 2, 'value ' + signed(v) + ', straight from the game', MUTED, MONO_S);
+          lines = ['INPUT ' + (sel.i + 1) + ' OF 19', SENSES[sel.i], 'value ' + signed(v) + ', from the game'];
         } else {
           var lay = D.model.layers[sel.layer - 1], sum = lay.b[sel.i], src = all[sel.layer - 1];
           for (i = 0; i < src.length; i++) sum += lay.w[sel.i][i] * src[i];
-          text(ctx, tx, ty, sel.layer === 3 ? 'SCORE ' + (sel.i + 1) + ' OF 12: ' + moveWords(D, sel.i).toUpperCase()
-            : 'NEURON ' + (sel.i + 1) + ' OF 64, LAYER ' + sel.layer, INK, MONO_S);
-          text(ctx, tx, ty + lh, src.length + ' weights × ' + src.length + ' numbers, added up', MUTED, MONO_S);
-          text(ctx, tx, ty + lh * 2, 'plus its bias = ' + signed(sum), MUTED, MONO_S);
-          text(ctx, tx, ty + lh * 3, sel.layer === 3 ? 'no squash on the last layer' : 'squashed by tanh = ' + (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2), CYAN, MONO_S);
+          lines = [sel.layer === 3 ? 'SCORE ' + (sel.i + 1) + ' OF 12' : 'NEURON ' + (sel.i + 1) + ' OF 64, LAYER ' + sel.layer];
+          if (sel.layer === 3) lines.push(moveWords(D, sel.i));
+          lines.push(src.length + ' weights × ' + src.length + ' numbers,', 'added up, plus its bias = ' + signed(sum),
+            sel.layer === 3 ? 'no squash on the last layer' : 'squashed by tanh = ' + (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2));
+        }
+        for (i = 0; i < lines.length; i++) {
+          text(ctx, tx, ty + lh * i, lines[i], i === 0 ? INK : sel.layer > 0 && i === lines.length - 1 ? CYAN : MUTED, MONO_S);
         }
       },
       tap: function (p) {
         for (var n = 0; n < cells.length; n++) {
           var q = cells[n];
-          if (p.x >= q.x - 1 && p.x <= q.x + q.s + 1 && p.y >= q.y - 1 && p.y <= q.y + q.s + 1) { sel = { layer: q.k, i: q.i }; return true; }
+          if (p.x >= q.x0 - 1 && p.x <= q.x1 + 1 && p.y >= q.y - 1 && p.y <= q.y + q.s + 1) {
+            sel = { layer: q.k, i: q.i }; return true;
+          }
         }
         return false;
       },
